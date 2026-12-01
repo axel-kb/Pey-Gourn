@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pey Gourn · E-Grocery Reorder Propensity Predictor (ICT336)</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <span class="brand-tag">ICT336 Machine Learning · Group Pey Gourn (Sec 130)</span>
+        <span class="privacy-pill">100% Client-Side · Zero User Data Stored</span>
+      </div>
+      <h1>E-Grocery Item Reorder Propensity Predictor</h1>
+      <p>
+        Decision-support tool for e-grocery CRM and merchandising teams: predict whether a returning customer will
+        reorder an item before checkout to target replenishment reminders and reduce notification fatigue.
+      </p>
+    </div>
+  </header>
+
+  <nav class="quick-nav" aria-label="Page sections">
+    <div class="container quick-nav-inner">
+      <a href="#predictor">Live Predictor &amp; Charts</a>
+      <a href="#about-model">About the Model &amp; Test Scores</a>
+      <a href="#fairness">Fairness &amp; Feature Drivers</a>
+      <a href="#data-limits">Data Source &amp; Limits</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section id="predictor" class="card">
+      <div class="section-head">
+        <h2>1. Predict Item Reorder Probability</h2>
+        <p>
+          Select a realistic customer persona or enter any basket scenario below. Predictions are computed
+          in-browser using the exact trained <strong>HistGradientBoosting (Tuned)</strong> weights exported from <code>model.joblib</code>.
+        </p>
+      </div>
+
+      <div class="predictor-grid">
+        <div>
+          <div class="persona-bar">
+            <div class="persona-title">Quick Demo Personas (Click to Populate &amp; Predict)</div>
+            <div class="persona-buttons">
+              <button type="button" class="btn-preset active" data-preset="staple">Morning Staple (Milk)</button>
+              <button type="button" class="btn-preset" data-preset="weekend">Weekend Treat (Ice Cream)</button>
+              <button type="button" class="btn-preset" data-preset="early">2nd Order Trial (Baking)</button>
+            </div>
+          </div>
+
+          <form id="predict-form" novalidate>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="department">
+                  Grocery Department
+                  <span class="unit">21 store departments</span>
+                </label>
+                <select id="department" name="department"></select>
+              </div>
+
+              <div class="field full" id="catalog-product-wrap">
+                <label for="product_id_select">
+                  Product Category
+                  <span class="unit">134 catalog categories</span>
+                </label>
+                <select id="product_id_select" name="product_id_select"></select>
+              </div>
+
+              <div class="field full" id="custom-pid-wrap" style="display: none;">
+                <label for="product_id_custom">
+                  Custom Product Category ID
+                  <span class="unit">integer 1–999999 (tests unseen cold-start)</span>
+                </label>
+                <input id="product_id_custom" type="number" min="1" max="999999" step="1" value="9999">
+              </div>
+
+              <div class="field full">
+                <label class="custom-pid-toggle">
+                  <input type="checkbox" id="toggle-custom-pid">
+                  <span>Enter a custom / unseen Product ID (test cold-start handling)</span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label for="order_number">
+                  Customer Order Number
+                  <span class="unit">orders (2–100)</span>
+                </label>
+                <input id="order_number" name="order_number" type="number" min="2" max="100" step="1" value="18" required>
+                <span class="field-hint">Returning orders only (&ge; 2)</span>
+              </div>
+
+              <div class="field">
+                <label for="days_since_prior_order">
+                  Days Since Prior Order
+                  <span class="unit">days (0–30)</span>
+                </label>
+                <input id="days_since_prior_order" name="days_since_prior_order" type="number" min="0" max="30" step="1" value="7" required>
+                <span class="field-hint">Days elapsed since last checkout</span>
+              </div>
+
+              <div class="field">
+                <label for="add_to_cart_order">
+                  Position Added to Cart
+                  <span class="unit">rank (1–100)</span>
+                </label>
+                <input id="add_to_cart_order" name="add_to_cart_order" type="number" min="1" max="100" step="1" value="2" required>
+                <span class="field-hint">1 = first item placed in basket</span>
+              </div>
+
+              <div class="field">
+                <label for="order_dow">
+                  Order Day of Week
+                  <span class="unit">0=Sun .. 6=Sat</span>
+                </label>
+                <select id="order_dow" name="order_dow">
+                  <option value="0">Sunday (0)</option>
+                  <option value="1" selected>Monday (1)</option>
+                  <option value="2">Tuesday (2)</option>
+                  <option value="3">Wednesday (3)</option>
+                  <option value="4">Thursday (4)</option>
+                  <option value="5">Friday (5)</option>
+                  <option value="6">Saturday (6)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="order_hour_of_day">
+                  Order Hour of Day
+                  <span class="unit">00:00 – 23:00 (24h clock)</span>
+                </label>
+                <select id="order_hour_of_day" name="order_hour_of_day"></select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submit-btn" class="btn-primary">Predict Reorder Likelihood</button>
+            </div>
+            <div id="error-banner" class="error-banner" role="alert"></div>
+          </form>
+        </div>
+
+        <div aria-live="polite">
+          <div id="warning-banner" class="warning-banner"></div>
+
+          <div id="result-hero" class="result-hero tier-high">
+            <div class="result-top">
+              <div class="prob-readout">
+                <span id="prob-value" class="prob-value">--%</span>
+                <span class="prob-label">Predicted Reorder Probability</span>
+              </div>
+              <span id="pred-badge" class="pred-badge">Loading...</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div id="decision-action" class="decision-action">Loading model weights...</div>
+            <p id="decision-detail" class="decision-detail"></p>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-header">
+              <h3>Decision Benchmark: Scenario vs. Category &amp; Store Baselines</h3>
+            </div>
+            <div class="svg-wrap" id="benchmark-chart"></div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-header">
+              <h3 id="curve-title">What-If Sensitivity Curve (Live Model)</h3>
+              <div class="chart-tabs" role="tablist" aria-label="Sensitivity axis">
+                <button type="button" class="chart-tab active" data-curve="days">By Days Since Order</button>
+                <button type="button" class="chart-tab" data-curve="order">By Customer Order #</button>
+              </div>
+            </div>
+            <div class="svg-wrap" id="sensitivity-chart"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about-model" class="card">
+      <div class="section-head">
+        <h2>2. About the Model &amp; Hold-Out Test Scores</h2>
+        <p>
+          All preprocessing (<code>ProductStatsEncoder</code>, median imputation, <code>StandardScaler</code>,
+          and <code>OneHotEncoder</code>) is encapsulated inside one leakage-safe <code>scikit-learn</code> Pipeline.
+          All metrics below come directly from <code>model_info.json</code> produced by the same training run.
+        </p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Hold-Out Test ROC-AUC</div>
+          <div class="kpi-num" id="kpi-auc">--</div>
+          <div class="kpi-sub" id="kpi-auc-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Proposal Success Target</div>
+          <div class="kpi-num" id="kpi-target">--</div>
+          <div class="kpi-sub">Target: ROC-AUC &ge; 0.72 &amp; &ge; +0.18 gain</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Hold-Out Test F1 / Recall</div>
+          <div class="kpi-num" id="kpi-f1">--</div>
+          <div class="kpi-sub" id="kpi-f1-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Winning Tuned Model</div>
+          <div class="kpi-num" id="kpi-model" style="font-size: 1.15rem; padding-top: 4px;">--</div>
+          <div class="kpi-sub" id="kpi-params">--</div>
+        </div>
+      </div>
+
+      <h3 style="margin: 0 0 10px; font-size: 1rem;">5-Fold GroupKFold Cross-Validation Comparison (37,970 rows / 2,000 users)</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Model Family</th>
+              <th>5-Fold CV ROC-AUC</th>
+              <th>Fold Std</th>
+              <th>Gain vs. Dummy</th>
+              <th>5-Fold CV F1</th>
+              <th>Meets &ge; 0.72?</th>
+            </tr>
+          </thead>
+          <tbody id="cv-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="fairness" class="two-col">
+      <div class="card">
+        <div class="section-head">
+          <h2>What Drives Predictions?</h2>
+          <p>Permutation ROC-AUC drop on the untouched 9,230-row hold-out test set.</p>
+        </div>
+        <div class="imp-list" id="imp-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Fairness Audit: Equal Opportunity (TPR)</h2>
+          <p>
+            Hold-out test recall across top 5 departments at a uniform 0.50 cutoff
+            (max gap: <strong id="fairness-gap">--</strong>).
+          </p>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Test Rows</th>
+                <th>Reorder Rate</th>
+                <th>TPR / Recall</th>
+              </tr>
+            </thead>
+            <tbody id="fairness-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="data-limits" class="card">
+      <div class="section-head">
+        <h2>3. Data Source, Privacy &amp; Model Limitations</h2>
+        <p>Transparency checklist for responsible deployment.</p>
+      </div>
+      <ul class="info-list">
+        <li id="data-source-li">Loading dataset citation...</li>
+        <li>
+          <strong>Leakage &amp; Privacy Safeguards:</strong>
+          No direct identifiers (names, emails, phones, addresses) exist in the dataset. <code>order_id</code>,
+          <code>user_id</code>, <code>product_name</code>, and <code>department_id</code> are excluded before training.
+          This web app runs <strong>100% client-side in your browser</strong> and <strong>never stores, logs, or transmits</strong> anything you enter.
+        </li>
+        <li id="limits-li">Loading model limitations...</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" id="footer-meta"></div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
