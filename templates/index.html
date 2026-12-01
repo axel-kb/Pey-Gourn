@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pey Gourn · E-Grocery Reorder Propensity Predictor (ICT336)</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f8faf9;
+      --ink: #14221c;
+      --ink-muted: #52635b;
+      --border: #dce5e0;
+      --primary: #0f6b4f;
+      --primary-hover: #0b533d;
+      --primary-soft: #e6f4ee;
+      --accent: #1d4ed8;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(20, 34, 28, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    .site-header {
+      background: linear-gradient(135deg, #0d4b38 0%, #13684d 60%, #187a5b 100%);
+      color: #ffffff;
+      padding: 24px 0 28px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .site-header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .site-header p {
+      margin: 0;
+      max-width: 780px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.96rem;
+    }
+
+    /* Navigation Tabs */
+    .quick-nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .quick-nav-inner {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0;
+    }
+
+    .quick-nav a {
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .quick-nav a:hover,
+    .quick-nav a:focus-visible {
+      background: var(--primary-soft);
+      color: var(--primary);
+      outline: none;
+    }
+
+    main {
+      padding: 24px 0 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      min-width: 0;
+    }
+
+    .section-head {
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Predictor Grid */
+    .predictor-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .predictor-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Personas */
+    .persona-bar {
+      margin-bottom: 18px;
+      padding: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .persona-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .persona-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-preset {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      min-height: 38px;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .btn-preset:hover,
+    .btn-preset.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .btn-preset:focus-visible,
+    .btn-primary:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .field .unit {
+      font-weight: 400;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1px solid #c7d4cd;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    .field-hint {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .field label.custom-pid-toggle {
+      display: inline-flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    .custom-pid-toggle input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      min-height: unset;
+      accent-color: var(--primary);
+    }
+
+    .form-actions {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 200px;
+      min-height: 46px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      padding: 11px 18px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      border: 1px solid #fca5a5;
+      color: var(--danger);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .warning-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--warn-soft);
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 0.84rem;
+    }
+
+    /* Prediction Output */
+    .result-hero {
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      margin-bottom: 16px;
+    }
+
+    .result-hero.tier-high {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+    }
+
+    .result-hero.tier-moderate {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+
+    .result-hero.tier-low {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+
+    .result-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .prob-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .prob-value {
+      font-size: clamp(2rem, 4vw, 2.65rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .prob-label {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .pred-badge {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .tier-high .pred-badge {
+      background: #065f46;
+      color: #ffffff;
+      border-color: #065f46;
+    }
+
+    .tier-moderate .pred-badge {
+      background: #b45309;
+      color: #ffffff;
+      border-color: #b45309;
+    }
+
+    .tier-low .pred-badge {
+      background: #991b1b;
+      color: #ffffff;
+      border-color: #991b1b;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: rgba(20, 34, 28, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+      width: 0%;
+    }
+
+    .tier-moderate .progress-fill {
+      background: #d97706;
+    }
+
+    .tier-low .progress-fill {
+      background: #dc2626;
+    }
+
+    .decision-action {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+    }
+
+    .decision-detail {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    /* Charts */
+    .chart-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: var(--surface);
+      margin-bottom: 14px;
+    }
+
+    .chart-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-header h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .chart-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .chart-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .chart-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Metrics KPI grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 800px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 460px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-num {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0 2px;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .two-col {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Tables */
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--ink-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.winner-row {
+      background: #ecfdf5;
+      font-weight: 600;
+    }
+
+    .pill-pass {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .pill-base {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    /* Feature Importance Bars */
+    .imp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .imp-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 64px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 480px) {
+      .imp-row {
+        grid-template-columns: 130px 1fr 56px;
+        font-size: 0.78rem;
+      }
+    }
+
+    .imp-track {
+      height: 10px;
+      background: #e6ece9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .imp-bar {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    /* Limits & Data Source */
+    .info-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .info-list a {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0 36px;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <span class="brand-tag">ICT336 Machine Learning · Group Pey Gourn (Sec 130)</span>
+        <span class="privacy-pill">Stateless App · Zero User Data Stored</span>
+      </div>
+      <h1>E-Grocery Item Reorder Propensity Predictor</h1>
+      <p>
+        Decision-support tool for e-grocery CRM and merchandising teams: predict whether a returning customer will
+        reorder an item before checkout to target replenishment reminders and reduce notification fatigue.
+      </p>
+    </div>
+  </header>
+
+  <nav class="quick-nav" aria-label="Page sections">
+    <div class="container quick-nav-inner">
+      <a href="#predictor">Live Predictor &amp; Charts</a>
+      <a href="#about-model">About the Model &amp; Test Scores</a>
+      <a href="#fairness">Fairness &amp; Feature Drivers</a>
+      <a href="#data-limits">Data Source &amp; Limits</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- SECTION 1 & 2 & 3: INPUT FORM, PREDICTION, DECISION CHARTS -->
+    <section id="predictor" class="card">
+      <div class="section-head">
+        <h2>1. Predict Item Reorder Probability</h2>
+        <p>
+          Select a realistic customer persona or enter any basket scenario below. Predictions are generated live
+          by the tuned <strong>{{ model_info.test_evaluation.winning_model }}</strong> scikit-learn pipeline.
+        </p>
+      </div>
+
+      <div class="predictor-grid">
+        <!-- Input Form Column -->
+        <div>
+          <div class="persona-bar">
+            <div class="persona-title">Quick Demo Personas (Click to Populate &amp; Predict)</div>
+            <div class="persona-buttons">
+              <button type="button" class="btn-preset active" data-preset="staple">
+                Morning Staple (Milk)
+              </button>
+              <button type="button" class="btn-preset" data-preset="weekend">
+                Weekend Treat (Ice Cream)
+              </button>
+              <button type="button" class="btn-preset" data-preset="early">
+                2nd Order Trial (Baking)
+              </button>
+            </div>
+          </div>
+
+          <form id="predict-form" novalidate>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="department">
+                  Grocery Department
+                  <span class="unit">21 store departments</span>
+                </label>
+                <select id="department" name="department">
+                  {% for dept in departments %}
+                  <option value="{{ dept }}">{{ dept | title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="field full" id="catalog-product-wrap">
+                <label for="product_id_select">
+                  Product Category
+                  <span class="unit">134 catalog categories</span>
+                </label>
+                <select id="product_id_select" name="product_id_select"></select>
+              </div>
+
+              <div class="field full" id="custom-pid-wrap" style="display: none;">
+                <label for="product_id_custom">
+                  Custom Product Category ID
+                  <span class="unit">integer 1–999999 (tests unseen cold-start)</span>
+                </label>
+                <input id="product_id_custom" type="number" min="1" max="999999" step="1" value="9999">
+              </div>
+
+              <div class="field full">
+                <label class="custom-pid-toggle">
+                  <input type="checkbox" id="toggle-custom-pid">
+                  <span>Enter a custom / unseen Product ID (test cold-start handling)</span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label for="order_number">
+                  Customer Order Number
+                  <span class="unit">orders (2–100)</span>
+                </label>
+                <input id="order_number" name="order_number" type="number" min="2" max="100" step="1" value="18" required>
+                <span class="field-hint">Returning orders only (&ge; 2)</span>
+              </div>
+
+              <div class="field">
+                <label for="days_since_prior_order">
+                  Days Since Prior Order
+                  <span class="unit">days (0–30)</span>
+                </label>
+                <input id="days_since_prior_order" name="days_since_prior_order" type="number" min="0" max="30" step="1" value="7" required>
+                <span class="field-hint">Days elapsed since last checkout</span>
+              </div>
+
+              <div class="field">
+                <label for="add_to_cart_order">
+                  Position Added to Cart
+                  <span class="unit">rank (1–100)</span>
+                </label>
+                <input id="add_to_cart_order" name="add_to_cart_order" type="number" min="1" max="100" step="1" value="2" required>
+                <span class="field-hint">1 = first item placed in basket</span>
+              </div>
+
+              <div class="field">
+                <label for="order_dow">
+                  Order Day of Week
+                  <span class="unit">0=Sun .. 6=Sat</span>
+                </label>
+                <select id="order_dow" name="order_dow">
+                  <option value="0">Sunday (0)</option>
+                  <option value="1" selected>Monday (1)</option>
+                  <option value="2">Tuesday (2)</option>
+                  <option value="3">Wednesday (3)</option>
+                  <option value="4">Thursday (4)</option>
+                  <option value="5">Friday (5)</option>
+                  <option value="6">Saturday (6)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="order_hour_of_day">
+                  Order Hour of Day
+                  <span class="unit">00:00 – 23:00 (24h clock)</span>
+                </label>
+                <select id="order_hour_of_day" name="order_hour_of_day">
+                  {% for h in range(24) %}
+                  <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>
+                    {{ "%02d:00" | format(h) }} (Hour {{ h }})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="submit-btn" class="btn-primary">
+                Predict Reorder Likelihood
+              </button>
+            </div>
+
+            <div id="error-banner" class="error-banner" role="alert"></div>
+          </form>
+        </div>
+
+        <!-- Prediction Output & Decision Charts Column -->
+        <div aria-live="polite">
+          <div id="warning-banner" class="warning-banner"></div>
+
+          <div id="result-hero" class="result-hero tier-high">
+            <div class="result-top">
+              <div class="prob-readout">
+                <span id="prob-value" class="prob-value">--%</span>
+                <span class="prob-label">Predicted Reorder Probability</span>
+              </div>
+              <span id="pred-badge" class="pred-badge">Evaluating...</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div id="decision-action" class="decision-action">Loading model prediction...</div>
+            <p id="decision-detail" class="decision-detail"></p>
+          </div>
+
+          <!-- Chart 1: Benchmark Comparison -->
+          <div class="chart-box">
+            <div class="chart-header">
+              <h3>Decision Benchmark: Scenario vs. Category &amp; Store Baselines</h3>
+            </div>
+            <div class="svg-wrap" id="benchmark-chart"></div>
+          </div>
+
+          <!-- Chart 2: Real-Model Sensitivity Curve -->
+          <div class="chart-box">
+            <div class="chart-header">
+              <h3 id="curve-title">What-If Sensitivity Curve (Live Model)</h3>
+              <div class="chart-tabs" role="tablist" aria-label="Sensitivity axis">
+                <button type="button" class="chart-tab active" data-curve="days">By Days Since Order</button>
+                <button type="button" class="chart-tab" data-curve="order">By Customer Order #</button>
+              </div>
+            </div>
+            <div class="svg-wrap" id="sensitivity-chart"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: ABOUT THE MODEL -->
+    <section id="about-model" class="card">
+      <div class="section-head">
+        <h2>2. About the Model &amp; Hold-Out Test Scores</h2>
+        <p>
+          All preprocessing (<code>ProductStatsEncoder</code>, median imputation, <code>StandardScaler</code>,
+          and <code>OneHotEncoder</code>) is encapsulated inside one leakage-safe <code>scikit-learn</code> Pipeline.
+          All metrics below come directly from <code>model_info.json</code> produced by the same training run.
+        </p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Hold-Out Test ROC-AUC</div>
+          <div class="kpi-num">{{ "%.4f" | format(model_info.test_evaluation.test_roc_auc) }}</div>
+          <div class="kpi-sub">
+            +{{ "%.4f" | format(model_info.test_evaluation.gain_vs_dummy_roc_auc) }} over Dummy ({{ "%.4f" | format(model_info.test_evaluation.dummy_test_roc_auc) }})
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Proposal Success Target</div>
+          <div class="kpi-num">
+            {% if model_info.test_evaluation.meets_0_72_criterion and model_info.test_evaluation.meets_plus_0_18_criterion %}
+              PASSED
+            {% else %}
+              CHECK
+            {% endif %}
+          </div>
+          <div class="kpi-sub">Target: ROC-AUC &ge; 0.72 &amp; &ge; +0.18 gain</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Hold-Out Test F1 / Recall</div>
+          <div class="kpi-num">{{ "%.4f" | format(model_info.test_evaluation.test_f1) }}</div>
+          <div class="kpi-sub">
+            Recall: {{ "%.1f%%" | format(model_info.test_evaluation.test_recall * 100) }} · Precision: {{ "%.1f%%" | format(model_info.test_evaluation.test_precision * 100) }}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Winning Tuned Model</div>
+          <div class="kpi-num" style="font-size: 1.15rem; padding-top: 4px;">
+            {{ model_info.test_evaluation.winning_model }}
+          </div>
+          <div class="kpi-sub">
+            lr={{ model_info.test_evaluation.best_params.learning_rate }},
+            depth={{ model_info.test_evaluation.best_params.max_depth }},
+            iter={{ model_info.test_evaluation.best_params.max_iter }}
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin: 0 0 10px; font-size: 1rem;">5-Fold GroupKFold Cross-Validation Comparison (37,970 rows / 2,000 users)</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Model Family</th>
+              <th>5-Fold CV ROC-AUC</th>
+              <th>Fold Std</th>
+              <th>Gain vs. Dummy</th>
+              <th>5-Fold CV F1</th>
+              <th>Meets &ge; 0.72?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in model_info.cv_comparison %}
+            <tr class="{% if row.model == model_info.test_evaluation.winning_model %}winner-row{% endif %}">
+              <td>{{ row.model }}</td>
+              <td>{{ "%.4f" | format(row.cv_roc_auc) }}</td>
+              <td>{{ "%.4f" | format(row.cv_roc_auc_std) }}</td>
+              <td>+{{ "%.4f" | format(row.gain_vs_dummy) }}</td>
+              <td>{{ "%.4f" | format(row.cv_f1) if row.cv_f1 is not none else "—" }}</td>
+              <td>
+                {% if row.cv_roc_auc >= 0.72 %}
+                <span class="pill-pass">Yes</span>
+                {% else %}
+                <span class="pill-base">Baseline</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5A: FAIRNESS & FEATURE IMPORTANCE -->
+    <section id="fairness" class="two-col">
+      <div class="card">
+        <div class="section-head">
+          <h2>What Drives Predictions?</h2>
+          <p>Permutation ROC-AUC drop on the untouched {{ "{:,}".format(model_info.dataset.test_rows) }}-row hold-out test set.</p>
+        </div>
+        {% set max_imp = model_info.feature_importance[0].roc_auc_drop if model_info.feature_importance[0].roc_auc_drop > 0 else 0.15 %}
+        <div class="imp-list">
+          {% for item in model_info.feature_importance %}
+          {% set pct = (item.roc_auc_drop / max_imp * 100) if item.roc_auc_drop > 0 else 0 %}
+          <div class="imp-row">
+            <code>{{ item.feature }}</code>
+            <div class="imp-track">
+              <div class="imp-bar" style="width: {{ "%.1f" | format(pct) }}%;"></div>
+            </div>
+            <span style="text-align: right; font-weight: 600;">
+              {{ "%+.4f" | format(item.roc_auc_drop) }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Fairness Audit: Equal Opportunity (TPR)</h2>
+          <p>
+            Hold-out test recall across top 5 departments at a uniform 0.50 cutoff
+            (max gap: <strong>{{ "%.2f pp" | format(model_info.fairness_audit_test.max_tpr_gap * 100) }}</strong>).
+          </p>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Test Rows</th>
+                <th>Reorder Rate</th>
+                <th>TPR / Recall</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in model_info.fairness_audit_test.top_5_departments %}
+              <tr>
+                <td>{{ row.department | title }}</td>
+                <td>{{ "{:,}".format(row.test_sample_size) }}</td>
+                <td>{{ "%.1f%%" | format(row.actual_reorder_rate * 100) }}</td>
+                <td><strong>{{ "%.1f%%" | format(row.equal_opportunity_tpr * 100) }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5B: DATA SOURCE & LIMITS -->
+    <section id="data-limits" class="card">
+      <div class="section-head">
+        <h2>3. Data Source, Privacy &amp; Model Limitations</h2>
+        <p>Transparency checklist for responsible deployment.</p>
+      </div>
+      <ul class="info-list">
+        <li>
+          <strong>Dataset &amp; Licence:</strong>
+          <a href="{{ model_info.dataset.source_url }}" target="_blank" rel="noopener noreferrer">
+            {{ model_info.dataset.title }}
+          </a>
+          (Kaggle public release, academic/student research use permitted). Raw file has
+          {{ "{:,}".format(model_info.dataset.raw_rows) }} rows; after removing
+          {{ "{:,}".format(model_info.dataset.first_order_rows_removed) }} structural first-order rows
+          (<code>order_number == 1</code>), {{ "{:,}".format(model_info.dataset.sampled_users) }} users
+          ({{ "{:,}".format(model_info.dataset.working_rows) }} rows, {{ "%.2f%%" | format(model_info.dataset.overall_reorder_rate * 100) }} positive reorder rate)
+          were split 80/20 by <code>user_id</code> into {{ "{:,}".format(model_info.dataset.train_rows) }} training rows
+          and {{ "{:,}".format(model_info.dataset.test_rows) }} unseen test rows.
+        </li>
+        <li>
+          <strong>Leakage &amp; Privacy Safeguards:</strong>
+          No direct identifiers (names, emails, phones, addresses) exist in the dataset. <code>order_id</code>,
+          <code>user_id</code>, <code>product_name</code>, and <code>department_id</code> are excluded before training.
+          This web app runs strictly statelessly in memory and <strong>never stores, logs, or shares</strong> anything you enter.
+        </li>
+        <li>
+          <strong>Key Model Limitations:</strong>
+          (1) Valid only for <em>returning orders</em> (<code>order_number &ge; 2</code>);
+          (2) Reflects 2017 US online grocery habits rather than non-grocery retail or seasonal promotions;
+          (3) Unseen <code>product_id</code> inputs fall back to the global training reorder prior ({{ "%.2f%%" | format(model_info.dataset.train_reorder_rate * 100) }});
+          (4) At a uniform 0.50 threshold, lower-base-rate categories like <em>Frozen</em> ({{ "%.1f%%" | format(model_info.fairness_audit_test.top_5_departments[4].equal_opportunity_tpr * 100) }} TPR)
+          receive fewer reminders than daily staples like <em>Dairy &amp; Eggs</em> ({{ "%.1f%%" | format(model_info.fairness_audit_test.top_5_departments[1].equal_opportunity_tpr * 100) }} TPR)—teams should rank top-K items per shopper or calibrate category thresholds.
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>ICT336 Machine Learning (Section 130) · Group Pey Gourn:</strong>
+      {{ model_info.project.team | join(" · ") }} ·
+      Trained with scikit-learn {{ model_info.project.sklearn_version }} (<code>random_state={{ model_info.project.random_state }}</code>).
+    </div>
+  </footer>
+
+  <script>
+    const MODEL_INFO = {{ model_info | tojson }};
+    const PRODUCTS = MODEL_INFO.products;
+
+    const PRESETS = {
+      staple: {
+        department: "dairy eggs",
+        product_id: 84, // milk
+        order_number: 18,
+        days_since_prior_order: 7,
+        add_to_cart_order: 2,
+        order_dow: 1,
+        order_hour_of_day: 9
+      },
+      weekend: {
+        department: "frozen",
+        product_id: 37, // ice cream ice
+        order_number: 4,
+        days_since_prior_order: 21,
+        add_to_cart_order: 12,
+        order_dow: 6,
+        order_hour_of_day: 20
+      },
+      early: {
+        department: "pantry",
+        product_id: 17, // baking ingredients
+        order_number: 2,
+        days_since_prior_order: 14,
+        add_to_cart_order: 15,
+        order_dow: 3,
+        order_hour_of_day: 15
+      }
+    };
+
+    const deptEl = document.getElementById("department");
+    const prodSelectEl = document.getElementById("product_id_select");
+    const prodCustomEl = document.getElementById("product_id_custom");
+    const toggleCustomEl = document.getElementById("toggle-custom-pid");
+    const catalogWrap = document.getElementById("catalog-product-wrap");
+    const customWrap = document.getElementById("custom-pid-wrap");
+    const formEl = document.getElementById("predict-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const errorBanner = document.getElementById("error-banner");
+    const warningBanner = document.getElementById("warning-banner");
+
+    let activeCurveMode = "days";
+    let lastPredictionData = null;
+
+    function populateProductsForDepartment(dept, preferredProductId = null) {
+      const filtered = PRODUCTS.filter(p => p.department === dept);
+      const list = filtered.length > 0 ? filtered : PRODUCTS;
+      prodSelectEl.innerHTML = "";
+      list.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = String(p.product_id);
+        opt.textContent = `${p.product_name} (ID ${p.product_id} · ${(p.train_reorder_rate * 100).toFixed(1)}% hist. reorder)`;
+        prodSelectEl.appendChild(opt);
+      });
+      if (preferredProductId && list.some(p => p.product_id === Number(preferredProductId))) {
+        prodSelectEl.value = String(preferredProductId);
+      }
+    }
+
+    deptEl.addEventListener("change", () => {
+      populateProductsForDepartment(deptEl.value);
+    });
+
+    toggleCustomEl.addEventListener("change", () => {
+      const custom = toggleCustomEl.checked;
+      catalogWrap.style.display = custom ? "none" : "flex";
+      customWrap.style.display = custom ? "flex" : "none";
+    });
+
+    document.querySelectorAll(".btn-preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-preset").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        toggleCustomEl.checked = false;
+        catalogWrap.style.display = "flex";
+        customWrap.style.display = "none";
+        deptEl.value = p.department;
+        populateProductsForDepartment(p.department, p.product_id);
+        document.getElementById("order_number").value = p.order_number;
+        document.getElementById("days_since_prior_order").value = p.days_since_prior_order;
+        document.getElementById("add_to_cart_order").value = p.add_to_cart_order;
+        document.getElementById("order_dow").value = String(p.order_dow);
+        document.getElementById("order_hour_of_day").value = String(p.order_hour_of_day);
+        runPrediction();
+      });
+    });
+
+    document.querySelectorAll(".chart-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".chart-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        activeCurveMode = tab.dataset.curve;
+        if (lastPredictionData) {
+          renderSensitivityChart(lastPredictionData);
+        }
+      });
+    });
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.style.display = "block";
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.style.display = "none";
+    }
+
+    function getFormPayload() {
+      const productId = toggleCustomEl.checked
+        ? prodCustomEl.value
+        : prodSelectEl.value;
+      return {
+        department: deptEl.value,
+        product_id: productId,
+        order_number: document.getElementById("order_number").value,
+        days_since_prior_order: document.getElementById("days_since_prior_order").value,
+        add_to_cart_order: document.getElementById("add_to_cart_order").value,
+        order_dow: document.getElementById("order_dow").value,
+        order_hour_of_day: document.getElementById("order_hour_of_day").value,
+      };
+    }
+
+    function renderPredictionCard(data) {
+      const hero = document.getElementById("result-hero");
+      const probPct = (data.probability * 100).toFixed(1);
+      hero.classList.remove("tier-high", "tier-moderate", "tier-low");
+      hero.classList.add(`tier-${data.recommendation.tier}`);
+
+      document.getElementById("prob-value").textContent = `${probPct}%`;
+      document.getElementById("progress-fill").style.width = `${Math.min(100, Math.max(0, data.probability * 100))}%`;
+      document.getElementById("pred-badge").textContent =
+        data.prediction === 1 ? "Predict: Reorder (1)" : "Predict: No Reorder (0)";
+      document.getElementById("decision-action").textContent = data.recommendation.action;
+      document.getElementById("decision-detail").textContent = data.recommendation.detail;
+
+      if (data.warnings && data.warnings.length > 0) {
+        warningBanner.textContent = data.warnings.join(" ");
+        warningBanner.style.display = "block";
+      } else {
+        warningBanner.style.display = "none";
+      }
+    }
+
+    function renderBenchmarkChart(data) {
+      const container = document.getElementById("benchmark-chart");
+      const rows = [
+        { label: "This Scenario (Model)", val: data.probability, color: "#0f6b4f" },
+        { label: `Category (${data.context.product_name})`, val: data.context.product_train_reorder_rate, color: "#2563eb" },
+        { label: `Dept (${data.context.department})`, val: data.context.department_reorder_rate, color: "#0891b2" },
+        { label: "Store Avg Reorder Rate", val: data.context.overall_reorder_rate, color: "#64748b" },
+      ];
+
+      const W = 540, H = 165;
+      const padL = 195, padR = 54, padT = 16, padB = 24;
+      const chartW = W - padL - padR;
+      const rowH = (H - padT - padB) / rows.length;
+      const cutoffX = padL + 0.50 * chartW;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Benchmark probability comparison chart">`;
+      // Grid lines at 0, 25, 50, 75, 100%
+      [0, 0.25, 0.5, 0.75, 1].forEach(tick => {
+        const x = padL + tick * chartW;
+        const isCutoff = tick === 0.5;
+        svg += `<line x1="${x}" y1="${padT - 4}" x2="${x}" y2="${H - padB}" stroke="${isCutoff ? "#dc2626" : "#e2e8f0"}" stroke-width="${isCutoff ? "1.5" : "1"}" ${isCutoff ? 'stroke-dasharray="4 3"' : ""}/>`;
+        svg += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="10" fill="${isCutoff ? "#dc2626" : "#64748b"}" font-weight="${isCutoff ? "700" : "400"}">${Math.round(tick * 100)}%</text>`;
+      });
+
+      rows.forEach((r, idx) => {
+        const y = padT + idx * rowH + 6;
+        const barH = Math.max(14, rowH - 12);
+        const bw = Math.max(2, r.val * chartW);
+        const safeLabel = r.label.length > 26 ? r.label.slice(0, 25) + "…" : r.label;
+        svg += `<text x="${padL - 8}" y="${y + barH / 2 + 4}" text-anchor="end" font-size="11.5" font-weight="${idx === 0 ? "700" : "500"}" fill="#14221c">${escapeHtml(safeLabel)}</text>`;
+        svg += `<rect x="${padL}" y="${y}" width="${bw}" height="${barH}" rx="4" fill="${r.color}" opacity="${idx === 0 ? "1" : "0.82"}"/>`;
+        svg += `<text x="${padL + bw + 6}" y="${y + barH / 2 + 4}" font-size="11" font-weight="700" fill="#14221c">${(r.val * 100).toFixed(1)}%</text>`;
+      });
+      svg += `<text x="${cutoffX}" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">50% Cutoff</text>`;
+      svg += `</svg>`;
+      container.innerHTML = svg;
+    }
+
+    function renderSensitivityChart(data) {
+      const container = document.getElementById("sensitivity-chart");
+      const titleEl = document.getElementById("curve-title");
+      const isDays = activeCurveMode === "days";
+      const points = isDays ? data.days_curve : data.order_curve;
+      const currentXVal = isDays
+        ? Number(document.getElementById("days_since_prior_order").value)
+        : Number(document.getElementById("order_number").value);
+
+      titleEl.textContent = isDays
+        ? "Live Sensitivity: Reorder Probability vs. Days Since Prior Order"
+        : "Live Sensitivity: Reorder Probability vs. Customer Order Number";
+
+      const W = 540, H = 195;
+      const padL = 46, padR = 20, padT = 18, padB = 34;
+      const chartW = W - padL - padR;
+      const chartH = H - padT - padB;
+      const minX = points[0][isDays ? "days" : "order_number"];
+      const maxX = points[points.length - 1][isDays ? "days" : "order_number"];
+
+      const xScale = v => padL + ((v - minX) / (maxX - minX || 1)) * chartW;
+      const yScale = p => padT + (1 - p) * chartH;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Live sensitivity curve">`;
+      // Horizontal probability grid
+      [0, 0.25, 0.5, 0.75, 1].forEach(p => {
+        const y = yScale(p);
+        const isCut = p === 0.5;
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isCut ? "#dc2626" : "#e2e8f0"}" stroke-width="${isCut ? "1.3" : "1"}" ${isCut ? 'stroke-dasharray="4 3"' : ""}/>`;
+        svg += `<text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="10" fill="${isCut ? "#dc2626" : "#64748b"}">${Math.round(p * 100)}%</text>`;
+      });
+
+      // Polyline path
+      const coords = points.map(pt => {
+        const xv = pt[isDays ? "days" : "order_number"];
+        return [xScale(xv), yScale(pt.probability), xv, pt.probability];
+      });
+      const pathD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+      svg += `<path d="${pathD}" fill="none" stroke="#0f6b4f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+      coords.forEach(c => {
+        svg += `<circle cx="${c[0]}" cy="${c[1]}" r="3.6" fill="#0f6b4f"/>`;
+        svg += `<text x="${c[0]}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#52635b">${c[2]}${isDays ? "d" : ""}</text>`;
+      });
+
+      // Highlight user's current point
+      if (Number.isFinite(currentXVal)) {
+        const clampedX = Math.min(maxX, Math.max(minX, currentXVal));
+        const cx = xScale(clampedX);
+        const cy = yScale(data.probability);
+        svg += `<circle cx="${cx}" cy="${cy}" r="6" fill="#ffffff" stroke="#b45309" stroke-width="3"/>`;
+        const labelX = Math.min(W - padR - 46, Math.max(padL + 46, cx));
+        const labelY = cy < padT + 28 ? cy + 18 : cy - 12;
+        svg += `<text x="${labelX}" y="${labelY}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309" stroke="#ffffff" stroke-width="3" paint-order="stroke">Current (${(data.probability * 100).toFixed(1)}%)</text>`;
+      }
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function runPrediction() {
+      clearError();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Predicting...";
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getFormPayload()),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showError(data.error || "Unable to score inputs. Please check the values.");
+          return;
+        }
+        lastPredictionData = data;
+        renderPredictionCard(data);
+        renderBenchmarkChart(data);
+        renderSensitivityChart(data);
+      } catch (err) {
+        showError("Network error communicating with prediction server.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Predict Reorder Likelihood";
+      }
+    }
+
+    formEl.addEventListener("submit", e => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    // Initial load: default preset "Morning Staple (Milk)"
+    deptEl.value = PRESETS.staple.department;
+    populateProductsForDepartment(PRESETS.staple.department, PRESETS.staple.product_id);
+    runPrediction();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+ICT336 (Section 130) — Project Milestone 2: Data Link & Team Information
+
+Group Name: Pey Gourn
+Course & Section: ICT336 — Section 130
+
+Team Members:
+1. Myat Htoo Kaung (6708426) — Data Lead
+2. Aung Kabar (6708217) — Modeling Lead
+3. Kaung Myat Min (6709843) — Web Lead
+4. Saw Kaung Thant Kyaw (6702948) — Report & Presentation Lead
+
+Dataset Link (Opens without login):
+https://www.kaggle.com/datasets/hunter0007/ecommerce-dataset-for-predictive-marketing-2023
+
+Dataset Source & Licence:
+- Title: E-Commerce Consumer Behaviour Dataset (derived from the 2017 Instacart Online Grocery Shopping release)
+- Host: Kaggle (hunter0007/ecommerce-dataset-for-predictive-marketing-2023)
+- Licence / Terms: Openly accessible without login; permits academic and student research use.
+- Privacy Check: Contains no direct personal identifiers (no names, emails, phone numbers, addresses, or ID card numbers).
